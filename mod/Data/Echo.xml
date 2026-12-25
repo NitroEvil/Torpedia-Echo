@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+    <Texture Id="Echo.Tube" Path="Textures/EchoTube.png" />
+    <Texture Id="Echo.Torpedo" Path="Textures/EchoTorpedo.png" />
+
+    <!--
+        The torpedo in flight (see EchoProjectile). Water drag settles its speed at about ThrustForce / 5 cells a
+        second, and it turns in a circle of about that speed divided by TurnRate in radians: 6 cells a second and a
+        2 cell radius here, slow and tight enough for a cave passage.
+    -->
+    <EchoProjectile Id="Echo.Probe" FoamSound="Torpedo" WakeSize="0.6" ThrustForce="30" TurnRate="180">
+        <Sprite W="384" H="128" SizeX="1.5" SizeY="0.5" Layer="Items" Order="0">
+            <TextureRef Id="Echo.Torpedo" />
+        </Sprite>
+    </EchoProjectile>
+
+    <!--
+        Speed is the speed at which the torpedo stops sinking, a little under what its thrust holds. Lifetime times
+        that speed is how far one torpedo can run: about 240 cells.
+    -->
+    <Ammunition Id="Echo.Torpedo" Tier="2" Category="Ammunition" Price="120">
+        <StackSizeRef Id="StackSize.Small" />
+        <DisplayName Value="Echo Torpedo" />
+        <PrefabSummary>A small unarmed torpedo for the Echo Tube. It runs to the point it was fired at and on until it meets rock or the end of its range, then sets off a sonar burst that maps any cave opening close by.</PrefabSummary>
+        <ProjectileProperties Speed="5" Lifetime="40" Explosive="false">
+            <ProjectileRef Id="Echo.Probe" />
+        </ProjectileProperties>
+        <ItemTypeFlag Type="Ammunition" />
+        <Colliders>
+            <CapsuleCollider IsTrigger="false" Layer="12">
+                <Offset X="0" Y="0" />
+                <Size X="1.4" Y="0.3" />
+                <Direction Value="1" />
+            </CapsuleCollider>
+        </Colliders>
+        <PhysicsProperties ImpactSound="MetalDenseMedium">
+            <Buoyancy>
+                <Force Value="-7" />
+            </Buoyancy>
+        </PhysicsProperties>
+        <Crafting TimeSec="90" ItemsMade="1">
+            <Resource Quantity="1">
+                <ThingRef Id="Alloys"/>
+            </Resource>
+            <Resource Quantity="1">
+                <ThingRef Id="Electronics"/>
+            </Resource>
+        </Crafting>
+        <Sprite W="384" H="128" SizeX="1.5" SizeY="0.5" Layer="Items" Order="0">
+            <TextureRef Id="Echo.Torpedo" />
+        </Sprite>
+    </Ammunition>
+
+    <!--
+        Stands upright through the top of the hull: its middle cell is a hull block with the outside above and a
+        room below, and it cannot be turned, so it only fits on the top side. The texture is one cell wide and
+        three high, muzzle at the top; sprite rows count from the bottom. The muzzle has to be marked Exterior, or the
+        game takes the tube for flooded and cuts its power. Targeting is None because the player picks the point (see EchoAim).
+    -->
+    <EchoTube Id="Echo.Tube" Skill="Gunnery" Tier="2" Category="Device" MaxStorableAmount="1" WorkSpeed="1">
+        <Window Kind="Storage" Show="Selected" />
+        <Exclude Rule="Devices" />
+        <Exclude Rule="Furniture" />
+        <Placement Rule="UseBlocked" />
+        <RotationMode Value="None" />
+        <DisplayName Value="Echo Tube" />
+        <PrefabSummary>A crewed tube on top of the hull that fires echo torpedoes. Choose Fire, then click where the torpedo should go: the sonar burst at the end of its run maps a cave with no diver. Needs power, an operator and its muzzle under water.</PrefabSummary>
+        <BasePowerUsage Value="2" />
+        <ActivePowerUsage Value="10" />
+        <Sprite X="0" Y="0" W="256" H="512" PivotX="0.5" PivotY="0.5" SunShadow="true" SizeX="1" SizeY="2" Layer="Devices" Order="1">
+            <TextureRef Id="Echo.Tube" />
+            <Position X="0" Y="-0.5" Z="0" />
+        </Sprite>
+        <Sprite X="0" Y="512" W="256" H="256" PivotX="0.5" PivotY="0.5" Name="Muzzle" Exterior="true" SunShadow="true" SizeX="1" SizeY="1" Layer="Devices" Order="1">
+            <TextureRef Id="Echo.Tube" />
+            <Position X="0" Y="1" Z="0" />
+        </Sprite>
+        <PowerLights>
+            <Red X="0.191" Y="-0.738" />
+            <Green X="0.281" Y="-0.738" />
+        </PowerLights>
+        <PhysicsProperties Mass="1" Displacement="1" />
+        <Firing Targeting="None" ArcUp="180" ArcDown="-180" Range="240" Muzzle="1" Speed="8" />
+        <Seat X="0" Y="-1" />
+        <GridRules>
+            <Require x="0" y="0" Flag="Hull" />
+            <Require x="0" y="1" Flag="Outside" />
+            <Require x="0" y="-1" Flag="Room" />
+        </GridRules>
+        <Colliders>
+            <BoxCollider IsTrigger="false" Layer="16">
+                <Offset X="0" Y="0.75" />
+                <Size X="0.6" Y="1.5" />
+            </BoxCollider>
+            <BoxCollider IsTrigger="true">
+                <Offset X="0" Y="-1" />
+                <Size X="1" Y="1" />
+            </BoxCollider>
+        </Colliders>
+        <Grids>
+            <Grid X="0" Y="-1" />
+            <Grid X="0" Y="0" />
+            <Grid X="0" Y="1" />
+        </Grids>
+        <ResourceRequirement Quantity="2">
+            <ThingRef Id="Electronics"/>
+        </ResourceRequirement>
+        <ResourceRequirement Quantity="8">
+            <ThingRef Id="Alloys"/>
+        </ResourceRequirement>
+        <ResourceRequirement Quantity="4">
+            <ThingRef Id="SteelScrews"/>
+        </ResourceRequirement>
+        <SalvageLootTableRef Id="SalvageIronNickel10" />
+        <Ammo>
+            <ThingRef Id="Echo.Torpedo"/>
+        </Ammo>
+        <Flammability CanBurn="true" Combustibility="0.1" AutoExtinguish="0.1" DamagePerTick="0.01"/>
+        <InteractCells>
+            <Cell X="0" Y="-1" />
+            <Cell X="-1" Y="-1" />
+            <Cell X="1" Y="-1" />
+        </InteractCells>
+    </EchoTube>
+</Defs>

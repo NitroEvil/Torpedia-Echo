@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Console commands that drive the in-game tests. Never part of the release: only copied into a test copy of the game. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Refs>$(MSBuildThisFileDirectory)..\..\refs\</Refs>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Torpedia" HintPath="$(Refs)Torpedia.dll" Private="false" />
+    <Reference Include="Brutal.Core" HintPath="$(Refs)Brutal.Core.dll" Private="false" />
+    <Reference Include="Brutal.ImGui" HintPath="$(Refs)Brutal.ImGui.dll" Private="false" />
+    <Reference Include="Brutal.ImGui.Abstractions" HintPath="$(Refs)Brutal.ImGui.Abstractions.dll" Private="false" />
+    <Reference Include="Brutal.Logging" HintPath="$(Refs)Brutal.Logging.dll" Private="false" />
+    <Reference Include="Brutal.Numerics" HintPath="$(Refs)Brutal.Numerics.dll" Private="false" />
+    <Reference Include="TorpediaML.Loader" HintPath="$(Refs)TorpediaML.Loader.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(Refs)0Harmony.dll" Private="false" />
+    <ProjectReference Include="..\..\src\TorpediaEcho\TorpediaEcho.csproj" Private="false" />
+  </ItemGroup>
+
+</Project>

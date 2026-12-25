@@ -1,0 +1,14 @@
+id = "echo"
+name = "Torpedia Echo"
+version = "0.1.0"
+author = "NitroEvil"
+description = "An echo tube on top of the hull that fires echo torpedoes into caves to map them without a diver."
+assets = [
+"Data/Echo.xml",
+]
+
+[torpediaml]
+required_version = "0.6.0"
+
+[torpediaml.github]
+url = "https://github.com/NitroEvil/Torpedia-Echo"

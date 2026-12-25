@@ -1,0 +1,17 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/TorpediaEcho/TorpediaEcho.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TorpediaEcho.InGameTests/TorpediaEcho.InGameTests.csproj" />
+    <Project Path="tests/TorpediaEcho.Tests/TorpediaEcho.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/EchoKit/EchoKit.csproj" />
+  </Folder>
+</Solution>

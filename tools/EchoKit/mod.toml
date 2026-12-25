@@ -1,0 +1,7 @@
+id = "echokit"
+name = "Echo Test Kit"
+version = "0.0.1"
+author = "NitroEvil"
+description = "Test copy only"
+assets = [
+]

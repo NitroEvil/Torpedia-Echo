@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit" Version="1.95.7" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="TUnit.Assertions.Enums" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Torpedia" HintPath="..\..\refs\Torpedia.dll" />
+    <Reference Include="TorpediaML.Loader" HintPath="..\..\refs\TorpediaML.Loader.dll" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TorpediaEcho\TorpediaEcho.csproj" />
+  </ItemGroup>
+
+</Project>
