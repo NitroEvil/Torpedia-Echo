@@ -6,7 +6,7 @@ namespace TorpediaEcho.InGameTests;
 /// Runs on the test copy's "Echo Cave" world: a titanium ship hanging still beside the mouth, at 2037,2, of an
 /// unexplored cave of several chambers, with a crewed and loaded echo tube at cell 36,5.
 /// </summary>
-[RequiresTestCopy]
+[RequiresGame]
 [NotInParallel]
 [ClassDataSource<GameSession>(Shared = SharedType.PerTestSession)]
 public sealed class EchoTubeTests(GameSession game)
@@ -18,6 +18,7 @@ public sealed class EchoTubeTests(GameSession game)
     [Arguments("0 3", "False Requires Hull", "in open water")]
     public async Task Only_the_top_of_the_hull_takes_a_tube(string cell, string answer, string place)
     {
+        await game.Load(GameSession.World);
         Match match = await game.Ask($"echocanbuild {cell}", @"canbuild \S+: (.*)");
         await Assert.That(match.Groups[1].Value).StartsWith(answer).Because(place);
     }
@@ -105,7 +106,7 @@ public sealed class EchoTubeTests(GameSession game)
 
     private async Task Start()
     {
-        await game.Load("Echo Cave");
+        await game.Load(GameSession.World);
         await game.Ask("timescale 4", "timescale 4");
         await game.WaitForTube("canFire=True");
     }

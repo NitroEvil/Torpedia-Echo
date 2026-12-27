@@ -43,8 +43,8 @@ if ($Publish) {
 # The build copies the mod's assembly into mod/Code; start empty so nothing stale is packaged.
 if (Test-Path mod/Code) { Remove-Item mod/Code -Recurse -Force }
 Invoke-Checked 'Build' { dotnet build -c Release }
-# Unit tests only: the in-game tests rebuild the mod in Debug, which would replace the assembly in mod/Code.
-Invoke-Checked 'Tests' { dotnet test --project tests/TorpediaEcho.Tests -c Release --no-build }
+if (Select-String -Path mod/Code/TorpediaEcho.dll -Pattern 'echostate' -Quiet) { throw 'The built mod contains the in-game test commands.' }
+Invoke-Checked 'Tests' { dotnet test -c Release --no-build }
 
 $stage = 'dist/Echo'
 $zip = "dist/$id-$version.zip"

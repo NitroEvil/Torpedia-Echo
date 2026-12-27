@@ -9,5 +9,8 @@ public sealed class EchoMod : ITorpediaMod
         context.RegisterDefTag("EchoTube", typeof(EchoTubeDef));
         context.RegisterDefTag("EchoProjectile", typeof(EchoProjectileDef));
         context.Harmony.PatchAll(typeof(EchoMod).Assembly);
+#if DEBUG
+        TestCommands.Register(this);
+#endif
     }
 }

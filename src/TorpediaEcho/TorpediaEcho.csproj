@@ -21,7 +21,13 @@
     <Reference Include="TorpediaML.Loader" HintPath="$(Refs)TorpediaML.Loader.dll" Private="false" />
     <Reference Include="0Harmony" HintPath="$(Refs)0Harmony.dll" Private="false" />
     <InternalsVisibleTo Include="TorpediaEcho.Tests" />
-    <InternalsVisibleTo Include="EchoKit" />
+  </ItemGroup>
+
+  <!-- Used only by TestCommands.cs. -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <Reference Include="Brutal.Core" HintPath="$(Refs)Brutal.Core.dll" Private="false" />
+    <Reference Include="Brutal.ImGui.Abstractions" HintPath="$(Refs)Brutal.ImGui.Abstractions.dll" Private="false" />
+    <Reference Include="Brutal.Logging" HintPath="$(Refs)Brutal.Logging.dll" Private="false" />
   </ItemGroup>
 
   <Target Name="CopyToMod" AfterTargets="Build">
