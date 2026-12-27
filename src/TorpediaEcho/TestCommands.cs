@@ -1,54 +1,44 @@
+#if DEBUG
 using System.Linq.Expressions;
 using System.Reflection;
-using Brutal.ImGuiApi;
 using Brutal.ImGuiApi.Abstractions;
 using Brutal.Numerics;
-using HarmonyLib;
 using Torpedia;
 using Torpedia.App;
 using Torpedia.Commands;
 using Torpedia.Util;
-using TorpediaEcho;
-using TorpediaML;
 
-namespace EchoKit;
+namespace TorpediaEcho;
 
 /// <summary>
-/// Registers the kit's own commands and the game's director commands the tests use, which the game leaves out of its
-/// console.
+/// Console commands the in-game tests drive the game with.
 /// </summary>
-public sealed class EchoKitMod : ITorpediaMod
-{
-    private static readonly string[] _directorCommands = ["subat", "layout", "ballast", "camzoom"];
-
-    public void OnLoad(ModContext context)
-    {
-        foreach (MethodInfo method in typeof(KitCommands).GetMethods(BindingFlags.Static | BindingFlags.NonPublic).Concat(
-            typeof(Director).Assembly.GetTypes().Where(type => type.Namespace == "Torpedia").SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.NonPublic))))
-        {
-            if (method.GetCustomAttribute<TerminalActionAttribute>() is { } action && (method.DeclaringType == typeof(KitCommands) || _directorCommands.Contains(action.CommandName)))
-            {
-                Type type = Expression.GetDelegateType([.. method.GetParameters().Select(parameter => parameter.ParameterType), typeof(void)]);
-                GameConsole.Terminal.Register(method.CreateDelegate(type), this);
-            }
-        }
-        context.Harmony.PatchAll(typeof(EchoKitMod).Assembly);
-    }
-}
-
-internal static class KitCommands
+internal static class TestCommands
 {
     private const string _tubeDef = "Echo.Tube";
 
-    internal static int OverlayFrames;
+    // A command of the game's own that it leaves out of its console.
+    private const string _moveVessel = "subat";
 
     private static Submarine Vessel => GameManager.PlayerSubmarine;
 
     private static EchoTube? Tube => Vessel.Devices.OfType<EchoTube>().FirstOrDefault();
 
-    internal static void Say(string text) => Brutal.Logging.DefaultCategory.Log.Info("echokit: " + text, "Kit", "EchoKit", 0);
+    internal static void Say(string text) => Brutal.Logging.DefaultCategory.Log.Info("echo test: " + text, nameof(Say), nameof(TestCommands), 0);
 
     internal static string At(float2 position) => FormattableString.Invariant($"{position.X:0.0},{position.Y:0.0}");
+
+    internal static void Register(object owner)
+    {
+        foreach (MethodInfo method in typeof(Director).Assembly.GetTypes().Where(type => type.Namespace == "Torpedia").Append(typeof(TestCommands)).SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.NonPublic)))
+        {
+            if (method.GetCustomAttribute<TerminalActionAttribute>() is { } action && (method.DeclaringType == typeof(TestCommands) || action.CommandName == _moveVessel))
+            {
+                Type type = Expression.GetDelegateType([.. method.GetParameters().Select(parameter => parameter.ParameterType), typeof(void)]);
+                GameConsole.Terminal.Register(method.CreateDelegate(type), owner);
+            }
+        }
+    }
 
     [TerminalAction("echocanbuild", "whether the build tool accepts an echo tube at a vessel cell: echocanbuild <x> <y>")]
     private static void CanBuild(int x, int y)
@@ -114,29 +104,10 @@ internal static class KitCommands
         Say($"fire: at {x},{y} " + Describe(tube));
     }
 
-    [TerminalAction("echoorder", "give the tube the Fire order as its right-click row does, which starts aiming")]
-    private static void Order()
-    {
-        if (Tube is not { } tube)
-        {
-            Say("order: no tube");
-            return;
-        }
-        Say($"order: {tube.OnInteraction(new InteractionObject(Interaction.Fire, tube, GameStrings.Reload), true).State}");
-    }
-
-    [TerminalAction("echobutton", "press or release a mouse button where the cursor is: echobutton left|right down|up")]
-    private static void Button(string button, string way)
-    {
-        ImGui.GetIO().AddMouseButtonEvent(button == "left" ? 0 : 1, way == "down");
-        WorldPosition cursor = CursorManager.CursorWorldPosition;
-        Say($"button: {button} {way} cursor at {At(new float2(cursor.X, cursor.Y))} overUi={ImGui.GetIO().WantCaptureMouse} pointer={ImGui.GetMouseCursor()} aiming={EchoAim.HasMouse} worldClicks={Cursor.AllowMouseInput} mouse={ImGui.GetIO().MousePos} icon={Game.Instance.ImGuiManager.TargetReticleIcon.IsValid}");
-    }
-
-    [TerminalAction("echostate", "the tube, the echo torpedoes in flight and how often the overlays were drawn")]
+    [TerminalAction("echostate", "the tube and the echo torpedoes in flight")]
     private static void State()
     {
-        Say("state: " + (Tube is { } tube ? Describe(tube) : "no tube") + $" overlayFrames={OverlayFrames} t={GameTime.ElapsedTime:0.0}");
+        Say("state: " + (Tube is { } tube ? Describe(tube) : "no tube") + $" t={GameTime.ElapsedTime:0.0}");
         foreach (EchoProjectile probe in Projectile.AliveProjectiles.OfType<EchoProjectile>())
         {
             Say($"  probe at {At(probe.Transform.Position)} speed={probe.VelocityMagnitude:0.0} lived={probe.TimeLived:0.0} inWater={probe.IsInWater}");
@@ -214,31 +185,6 @@ internal static class KitCommands
         Say($"trim: {Vessel.BuoyancyTanks.Count} tanks at {share:0.0}");
     }
 
-    [TerminalAction("echomouths", "each cave with its size, its span and the places where it opens into other water")]
-    private static void Mouths()
-    {
-        TerrainManager terrain = TerrainManager.Instance;
-        HashSet<(int, int)> done = [];
-        for (int i = 0; i < terrain.WorldArray.Length; i++)
-        {
-            (int x, int y) = (i % terrain.WorldWidth, i / terrain.WorldWidth + terrain.WorldMinY);
-            if (!SeaCells.IsCave(x, y) || done.Contains((x, y)))
-            {
-                continue;
-            }
-            List<(int X, int Y, float Distance)> cells = EchoMath.Flood(SeaCells.IsCave, x, y);
-            done.UnionWith(cells.Select(cell => (cell.X, cell.Y)));
-            IEnumerable<string> mouths = cells
-                .Where(cell => EchoMath.Sides.Any(side => !SeaCells.IsCave(cell.X + side.X, cell.Y + side.Y) && !SeaCells.IsBlocked(cell.X + side.X, cell.Y + side.Y)))
-                .DistinctBy(cell => (cell.X / 8, cell.Y / 8))
-                .Select(cell => $"{cell.X},{cell.Y} open to y={Enumerable.Range(0, 400).TakeWhile(up => !SeaCells.IsBlocked(cell.X, cell.Y + up)).Last() + cell.Y}");
-            Say($"mouths: cells={cells.Count} x={cells.Min(cell => cell.X)}..{cells.Max(cell => cell.X)} y={cells.Min(cell => cell.Y)}..{cells.Max(cell => cell.Y)} mouths: {string.Join("; ", mouths)}");
-        }
-    }
-
-    [TerminalAction("echolook", "point the camera at a world position: echolook <x> <y>")]
-    private static void Look(float x, float y) => CameraController.SetCameraPosition(new float2(x, y));
-
     [TerminalAction("echohull", "the vessel's depth, weights, ballast and water aboard")]
     private static void Hull() =>
         Say(FormattableString.Invariant($"hull: y={Vessel.WorldPosition.Y:0.0} v={Vessel.VerticalSpeed:0.00} mass={Vessel.Mass:0.0} air={Vessel.DisplacementByAir:0.0} blocks={Vessel.DisplacementByBlocks:0.0} net={Vessel.BuoyancyForce:0.0} tanks={Vessel.CurrentBallastWaterWeight:0.0} of +-{Vessel.MaxBallastWaterWeight:0.0} water={Vessel.TotalWater:0.00} rated={Vessel.HullRatedDepth:0} strain: {string.Join(" ", Vessel.HullPieces.OfType<StructuralHull>().Where(piece => piece.PressureRatio > 0.8f || piece.Damage > 0.01f).Select(piece => FormattableString.Invariant($"{piece.DefId}@{piece.LocalGridCoord.X},{piece.LocalGridCoord.Y}={piece.PressureRatio:0.00}/{piece.Damage:0.00}")))}"));
@@ -272,82 +218,9 @@ internal static class KitCommands
         }
     }
 
-    [TerminalAction("echoshot", "save a screenshot: echoshot <absolute path>", ArgParseMode.Unparsed)]
-    private static void Shot(string path)
-    {
-        AccessTools.Method(typeof(Director), "SetOnForTests").Invoke(null, [true]);
-        Say(DirectorScreenshot.Take(clean: false, path, out string resolved, out string error) ? "shot " + resolved : "shot failed: " + error);
-    }
-
     private static T Find<T>(string id) where T : ThingDef => (T)GameBoot.Defs.Find<ThingDef>(id);
 
     private static string Describe(EchoTube tube) =>
         $"tube cell={tube.LocalGridCoord.X},{tube.LocalGridCoord.Y} muzzle={At(tube.BarrelPositionSafe)} loaded={tube.Loaded?.Quantity ?? 0} operated={tube.IsOperated} powered={tube.IsOnAndPowered} canFire={tube.CanFire}";
 }
-
-[HarmonyPatch(typeof(LoadedWeapon), nameof(LoadedWeapon.LaunchProjectile))]
-internal static class TraceLaunch
-{
-    private static void Postfix(LoadedWeapon __instance)
-    {
-        if (__instance is EchoTube tube)
-        {
-            KitCommands.Say($"trace: launched towards {KitCommands.At(tube.AimPoint)} t={GameTime.ElapsedTime:0.0}");
-        }
-    }
-}
-
-[HarmonyPatch(typeof(SonarBurst), nameof(SonarBurst.SetOff))]
-internal static class TraceBurst
-{
-    private static void Postfix(float2 centre) => KitCommands.Say($"trace: burst at {KitCommands.At(centre)} t={GameTime.ElapsedTime:0.0}");
-}
-
-[HarmonyPatch(typeof(Projectile), "Retire")]
-internal static class TraceRetire
-{
-    private static void Prefix(Projectile __instance)
-    {
-        if (__instance is EchoProjectile probe)
-        {
-            KitCommands.Say($"trace: retired at {KitCommands.At(probe.Transform.Position)} lived={probe.TimeLived:0.0} blocked={SeaCells.IsBlocked((int)MathF.Floor(probe.Transform.Position.X), (int)MathF.Floor(probe.Transform.Position.Y))} t={GameTime.ElapsedTime:0.0}");
-        }
-    }
-}
-
-// Runs where the mod's own overlay patch runs, so a count above zero shows that patch is being reached.
-[HarmonyPatch(typeof(LoadedWeapon), nameof(LoadedWeapon.DrawTargets))]
-internal static class CountOverlayFrames
-{
-    private static void Postfix() => KitCommands.OverlayFrames++;
-}
-
-// Every rebuild changes the mods, and the popup that says so would hold up each console load.
-[HarmonyPatch("Torpedia.Ui.ModsChangedPopup", "OpenIfChanged")]
-internal static class LoadPastChangedMods
-{
-    private static bool Prefix(ref bool __result)
-    {
-        __result = false;
-        return false;
-    }
-}
-
-// The game's testvessel command builds its shell in metal, which leaks at the depth of the caves.
-[HarmonyPatch(typeof(TestVessel), "TryFindStructure")]
-internal static class TestVesselsAreTitanium
-{
-    private static void Prefix(ref string id) => id = id.Replace("Metal", "Titanium");
-}
-
-[HarmonyPatch(typeof(EchoProjectile), "OnFixedUpdate")]
-internal static class TraceTrack
-{
-    private static void Postfix(EchoProjectile __instance, float deltaTime)
-    {
-        if (__instance.TimeLived % 1f < deltaTime)
-        {
-            KitCommands.Say($"trace: track {KitCommands.At(__instance.Transform.Position)} t={GameTime.ElapsedTime:0.0}");
-        }
-    }
-}
+#endif

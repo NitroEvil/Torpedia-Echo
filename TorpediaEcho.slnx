@@ -11,7 +11,4 @@
     <Project Path="tests/TorpediaEcho.InGameTests/TorpediaEcho.InGameTests.csproj" />
     <Project Path="tests/TorpediaEcho.Tests/TorpediaEcho.Tests.csproj" />
   </Folder>
-  <Folder Name="/tools/">
-    <Project Path="tools/EchoKit/EchoKit.csproj" />
-  </Folder>
 </Solution>

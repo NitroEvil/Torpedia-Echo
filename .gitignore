@@ -434,5 +434,3 @@ mod/Code/
 dist/
 # Plans and working notes
 .claude/docs/
-# Test runs of the kit: commands, logs and the test game's user profile
-tools/EchoKit/run/

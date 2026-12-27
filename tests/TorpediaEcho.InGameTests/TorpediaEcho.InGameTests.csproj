@@ -11,4 +11,17 @@
     <PackageReference Include="TUnit" Version="1.95.7" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TorpediaEcho\TorpediaEcho.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- Lays out the mod GameSession installs. -->
+  <Target Name="StageMod" AfterTargets="Build">
+    <ItemGroup>
+      <EchoMod Include="..\..\mod\**" />
+    </ItemGroup>
+    <RemoveDir Directories="$(OutDir)Echo" />
+    <Copy SourceFiles="@(EchoMod)" DestinationFiles="@(EchoMod->'$(OutDir)Echo\%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
+
 </Project>
